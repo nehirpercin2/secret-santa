@@ -457,7 +457,34 @@
   .wish-card .row .btn { width: auto; margin-top: 0; padding: 11px 22px; font-size: 16px; }
   .wish-card .saved { color: var(--green); font-size: 15px; }
 
+  /* Group flow */
+  .field { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin: 4px 0 6px; font-size: 16px; color: var(--ink); }
+  .stepper { display: inline-flex; align-items: center; gap: 6px; background: var(--ice); border: 2px solid var(--ice-line); border-radius: 999px; padding: 4px; }
+  .stepper button {
+    width: 38px; height: 38px; border-radius: 50%; border: none; cursor: pointer;
+    font: inherit; font-size: 22px; line-height: 1; color: #fff; background: var(--blue);
+  }
+  .stepper button:active { transform: scale(.92); }
+  .stepper output { min-width: 34px; text-align: center; font-size: 22px; font-weight: 600; color: var(--navy); }
+  .resume { background: var(--green-soft); border-radius: 12px; padding: 10px 14px; margin: 0 0 14px; font-size: 15px; }
+  .resume a { color: var(--green-dark); font-weight: 600; }
+  a.btn { text-decoration: none; box-sizing: border-box; }
+  .big-input { text-align: center; font-size: 22px !important; font-weight: 500; margin-top: 8px; }
+  .wish-card textarea + .btn { margin-top: 14px; }
+  .wish-card .btn.ghost { margin-top: 12px; }
+  .hourglass { font-size: 54px; margin: 6px 0 4px; animation: flip 2.4s ease-in-out infinite; display: inline-block; }
+  @keyframes flip { 0%, 40% { transform: rotate(0); } 50%, 90% { transform: rotate(180deg); } 100% { transform: rotate(360deg); } }
+  #wait .progress-bar { margin: 14px 0; }
+  .who-chips.center { justify-content: center; }
+  .helper-list { display: grid; gap: 8px; }
+  .helper-row { display: flex; align-items: center; gap: 10px; padding: 8px 8px 8px 14px; background: var(--ice); border-radius: 12px; }
+  .helper-row .n { flex: 1; font-weight: 500; color: var(--navy); word-break: break-word; }
+  .helper-row.waiting .n { color: var(--muted); font-weight: 400; }
+  .helper-row .chip { background: #fff; color: var(--blue); border: 1px solid var(--ice-line); }
+  .linkish { background: none; border: none; padding: 0; font: inherit; color: var(--blue); text-decoration: underline; cursor: pointer; }
+
   @media (prefers-reduced-motion: reduce) {
+    .hourglass { animation: none; }
     .flake, .gift, .lights span, .hang-cat, .steam, .balls, .sleigh, .sleigh svg, .xmas-tree .star, .big-tree .star, .card, .gift::before, .music.on, .sleigh .spark, .peek-cat .blink { animation: none; }
     .sleigh { transform: translateX(calc(100vw - 210px)); }
   }
@@ -598,33 +625,38 @@
     </svg>
   </header>
 
-  <!-- 1) Setup -->
-  <section id="setup">
+  <!-- 1) Organizer: create a group -->
+  <section id="setup" class="hidden">
     <div class="card">
-      <h2>🎅 Who's in?</h2>
-      <p class="hint">Write the names, draw, then share one link with the group. Everyone claims her own name (only once!) and writes her own wish note, so nobody sees anyone else's match.</p>
-      <div class="names" id="names"></div>
-      <button class="add" id="addName" type="button">+ add one more person</button>
-
+      <h2>🎅 Start a Secret Santa</h2>
+      <p class="hint">Create a group and share one link. Everyone types her name and a wish note, and as soon as the last person joins, names are drawn automatically. Nobody, not even you, sees the pairs!</p>
+      <p class="resume hidden" id="resume">👋 You already have a group. <a href="#" id="resumeLink">Open your organizer page →</a></p>
+      <div class="field">
+        <span>👯 How many people?</span>
+        <div class="stepper">
+          <button type="button" id="sizeMinus" aria-label="Fewer people">−</button>
+          <output id="sizeOut">4</output>
+          <button type="button" id="sizePlus" aria-label="More people">+</button>
+        </div>
+      </div>
       <div class="extras">
         <label>💸 Budget (optional)
-          <input type="text" id="budget" placeholder="e.g. $25">
+          <input type="text" id="budget" placeholder="e.g. $25" maxlength="40">
         </label>
         <label>📅 Gift exchange day
           <input type="date" id="date" value="2026-12-31">
         </label>
       </div>
-
-      <button class="btn" id="draw" type="button">🎲 Draw Names!</button>
+      <button class="btn" id="create" type="button">✨ Create group</button>
       <p class="error" id="error"></p>
     </div>
   </section>
 
-  <!-- 2) Links -->
+  <!-- 2) Organizer panel -->
   <section id="share" class="hidden">
     <div class="card">
-      <h2>💌 Names drawn!</h2>
-      <p class="hint">Send this <b>one link</b> to the group chat. Everyone opens it, taps her own name and unwraps her gift box 🎁 (You too! Nobody, not even you, knows the pairs yet.)</p>
+      <h2>💌 Your group is ready!</h2>
+      <p class="hint">Send this link to the group chat. Everyone opens it and types her name. Don't forget to join yourself too!</p>
       <div class="links">
         <div class="link-row">
           <div class="who">🎄 Group link<small>for everyone</small></div>
@@ -632,35 +664,51 @@
           <button class="chip wa" id="waGroup" type="button">💬 WhatsApp</button>
         </div>
       </div>
-      <div class="progress" id="progress">
-        <h3 id="progressText">0 opened so far</h3>
+      <a class="btn" id="joinSelf" href="#">🎁 Join yourself</a>
+      <div class="progress">
+        <h3 id="progressText">Loading…</h3>
         <div class="progress-bar"><i id="progressBar"></i></div>
-        <div class="who-chips" id="whoChips"></div>
+        <div class="helper-list" id="helperList"></div>
       </div>
-      <div class="note">🔒 Each name can be claimed only once, with a 4-digit PIN. The link disappears when you close this page, so send it to the group first.</div>
-      <button class="btn ghost" id="restart" type="button">↺ Start over</button>
+      <div class="note">🛟 Someone switched phones? Tap <b>Let in</b> next to her name, and she can type her name again within 15 minutes. Keep this organizer page handy: <button class="linkish" id="copyAdmin" type="button">copy organizer link</button></div>
     </div>
   </section>
 
-  <!-- 3) Who are you? -->
-  <section id="pick" class="hidden">
+  <!-- 3) Join: just your name -->
+  <section id="join" class="hidden">
     <div class="card reveal">
-      <p class="hello">Who are you? 👀</p>
-      <p class="tap">Tap your own name, no peeking at the others! 🤭</p>
-      <div class="pick-grid" id="pickGrid"></div>
-      <div class="pin-panel hidden" id="pinPanel">
-        <p id="pinText"></p>
-        <input type="text" class="pin-input" id="pinInput" inputmode="numeric" autocomplete="off" maxlength="4" placeholder="••••" aria-label="4-digit PIN">
-        <p class="pin-error" id="pinError"></p>
-        <div class="pin-actions">
-          <button class="btn ghost" id="pinCancel" type="button">Back</button>
-          <button class="btn" id="pinGo" type="button">🎁 That's me!</button>
-        </div>
-      </div>
+      <p class="hello">Hi there! 👋</p>
+      <p class="tap">Type your name to join the Secret Santa</p>
+      <input type="text" id="nameInput" class="big-input" placeholder="Your name" maxlength="30" autocomplete="given-name" aria-label="Your name">
+      <button class="btn" id="joinBtn" type="button">Continue →</button>
+      <p class="error" id="joinError"></p>
     </div>
   </section>
 
-  <!-- 4) Reveal -->
+  <!-- 4) Wish note -->
+  <section id="wishStep" class="hidden">
+    <div class="card wish-card">
+      <h2>💭 A hint for your Secret Santa</h2>
+      <p class="hint">What would make you happy? Things you like, colors, sizes… (keep it a little mysterious 😉)</p>
+      <textarea id="wishStepText" maxlength="300" placeholder="e.g. cozy socks, a nice candle, anything with cats…"></textarea>
+      <button class="btn" id="wishStepSave" type="button">Save &amp; continue →</button>
+      <button class="btn ghost" id="wishStepSkip" type="button">Skip for now</button>
+      <p class="error" id="wishStepError"></p>
+    </div>
+  </section>
+
+  <!-- 5) Waiting for everyone -->
+  <section id="wait" class="hidden">
+    <div class="card reveal">
+      <div class="hourglass" aria-hidden="true">⏳</div>
+      <p class="hello" id="waitTitle">Waiting for everyone…</p>
+      <p class="tap" id="waitText"></p>
+      <div class="progress-bar"><i id="waitBar"></i></div>
+      <div class="who-chips center" id="waitChips"></div>
+    </div>
+  </section>
+
+  <!-- 6) Reveal -->
   <section id="reveal" class="hidden">
     <div class="card reveal">
       <p class="hello" id="hello"></p>
@@ -783,8 +831,21 @@
 (() => {
   const $ = (id) => document.getElementById(id);
   const EMOJIS = ['⛄', '🎄', '🦌', '⭐', '🔔', '🧦', '🍪', '🎅', '🕯️', '❄️'];
-  const KEY = 'kar-tanesi-2027';
-  let cdTimer, audio, musicGain, musicTimer, pickTimer, progressTimer;
+  const SECTIONS = ['setup', 'share', 'join', 'wishStep', 'wait', 'reveal'];
+  const GRANT_MINUTES = 15;
+  let cdTimer, audio, musicGain, musicTimer, pollTimer;
+
+  function show(id) {
+    SECTIONS.forEach(x => $(x).classList.toggle('hidden', x !== id));
+    window.scrollTo(0, 0);
+  }
+  const store = {
+    get(k) { try { return localStorage.getItem(k); } catch { return null; } },
+    set(k, v) { try { localStorage.setItem(k, v); } catch {} },
+  };
+  const norm = (t) => t.normalize('NFC').trim().replace(/\s+/g, ' ').toLocaleLowerCase('tr');
+  // Firebase returns sequential keys as arrays (with holes as null): give back [[index, value], ...]
+  const entries = (x) => Object.entries(x || {}).filter(([, v]) => v != null).map(([k, v]) => [Number(k), v]);
 
   // ---------- Snow ----------
   const snow = $('snow');
@@ -801,57 +862,39 @@
     snow.appendChild(f);
   }
 
-  // ---------- Encoding (simple scrambling for privacy) ----------
-  function encode(obj) {
-    const bytes = new TextEncoder().encode(JSON.stringify(obj));
-    const k = new TextEncoder().encode(KEY);
-    let bin = '';
-    bytes.forEach((b, i) => { bin += String.fromCharCode(b ^ k[i % k.length]); });
-    return btoa(bin).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
+  // ---------- Online database (Firebase Realtime Database, REST) ----------
+  const DB_URL = 'https://secret-santa-44ebd-default-rtdb.europe-west1.firebasedatabase.app';
+  async function db(path, method = 'GET', body) {
+    const res = await fetch(`${DB_URL}/${path}.json`, {
+      method,
+      body: body === undefined ? undefined : JSON.stringify(body),
+    });
+    if (!res.ok) throw Object.assign(new Error('db ' + res.status), { status: res.status });
+    return res.json();
   }
-  function decode(str) {
-    const b64 = str.replace(/-/g, '+').replace(/_/g, '/');
-    const bin = atob(b64 + '==='.slice((b64.length + 3) % 4));
-    const k = new TextEncoder().encode(KEY);
-    const bytes = Uint8Array.from(bin, (c, i) => c.charCodeAt(0) ^ k[i % k.length]);
-    return JSON.parse(new TextDecoder().decode(bytes));
+  async function sha256Bytes(text) {
+    return new Uint8Array(await crypto.subtle.digest('SHA-256', new TextEncoder().encode(text)));
+  }
+  function randomId() {
+    const a = crypto.getRandomValues(new Uint8Array(9));
+    return [...a].map(b => 'abcdefghijkmnpqrstuvwxyz23456789'[b % 32]).join('');
   }
 
+
   // ---------- Draw: nobody gets themselves ----------
-  function derangement(n) {
-    const idx = [...Array(n).keys()];
-    // Sattolo's algorithm: produces a single cycle, so nobody gets themselves
-    for (let i = n - 1; i > 0; i--) {
-      const j = crypto.getRandomValues(new Uint32Array(1))[0] % i;
+  // Seeded from the group itself, so every phone computes the exact same result.
+  async function drawFor(g, meta, names) {
+    const seed = await sha256Bytes(`${g}|${meta.t}|${names.join('|')}`);
+    let x = (seed[0] << 24 | seed[1] << 16 | seed[2] << 8 | seed[3]) >>> 0;
+    const rnd = () => { x ^= x << 13; x >>>= 0; x ^= x >>> 17; x ^= x << 5; x >>>= 0; return x / 4294967296; };
+    const idx = [...Array(names.length).keys()];
+    // Sattolo's algorithm: a single cycle, so nobody gets herself
+    for (let i = idx.length - 1; i > 0; i--) {
+      const j = Math.floor(rnd() * i);
       [idx[i], idx[j]] = [idx[j], idx[i]];
     }
     return idx;
   }
-
-  // ---------- Setup ----------
-  const namesEl = $('names');
-  function addRow(value = '') {
-    const i = namesEl.children.length;
-    const row = document.createElement('div');
-    row.className = 'name-row';
-    row.innerHTML = `<span class="emoji">${EMOJIS[i % EMOJIS.length]}</span>
-      <input type="text" placeholder="Girl #${i + 1}'s name" maxlength="30">
-      <button class="remove" type="button" aria-label="Remove">✕</button>`;
-    row.querySelector('input').value = value;
-    row.querySelector('.remove').onclick = () => {
-      if (namesEl.children.length <= 2) return;
-      row.remove();
-      [...namesEl.children].forEach((r, j) => {
-        r.querySelector('.emoji').textContent = EMOJIS[j % EMOJIS.length];
-        r.querySelector('input').placeholder = `Girl #${j + 1}'s name`;
-      });
-    };
-    namesEl.appendChild(row);
-  }
-  for (let i = 0; i < 4; i++) addRow();
-  startCountdown($('date').value);
-  $('date').oninput = () => startCountdown($('date').value);
-  $('addName').onclick = () => { addRow(); namesEl.lastChild.querySelector('input').focus(); };
 
   function formatDate(iso) {
     if (!iso) return '';
@@ -859,165 +902,263 @@
     return new Date(y, m - 1, d).toLocaleDateString('en-US', { month: 'long', day: 'numeric', year: 'numeric' });
   }
 
-  $('draw').onclick = () => {
-    const people = [...namesEl.children]
-      .map(r => ({ name: r.querySelector('input').value.trim() }))
-      .filter(p => p.name);
-    const names = people.map(p => p.name);
-    const err = $('error');
-    if (names.length < 3) { err.textContent = 'You need at least 3 people 🥺'; return; }
-    const lower = names.map(n => n.toLocaleLowerCase());
-    if (new Set(lower).size !== names.length) { err.textContent = 'The same name is written twice 🙈'; return; }
-    err.textContent = '';
 
-    // Little shuffle show before the result
-    const drawBtn = $('draw');
-    drawBtn.disabled = true;
-    let spins = 0;
-    const spin = setInterval(() => {
-      drawBtn.textContent = `🎲 ${names[spins++ % names.length]}…`;
-      bell(520 + (spins % 5) * 90, 0, 0.25, 0.05);
-    }, 110);
-    setTimeout(() => {
-      clearInterval(spin);
-      drawBtn.disabled = false;
-      drawBtn.textContent = '🎲 Draw Names!';
-      finishDraw(people, names);
-    }, 1400);
-  };
-
-  function finishDraw(people, names) {
-    const perm = derangement(names.length);
-    const budget = $('budget').value.trim();
-    const date = $('date').value;
-    const id = randomId();
-    const payload = { id, n: names, p: perm, b: budget, d: date };
-    const url = `${location.href.split('#')[0]}#${encode(payload)}`;
-
-    const copyBtn = $('copyGroup');
-    copyBtn.textContent = '📋 Copy';
-    copyBtn.classList.remove('done');
-    copyBtn.onclick = async () => {
-      try { await navigator.clipboard.writeText(url); }
-      catch { prompt('Copy the link:', url); }
-      copyBtn.textContent = '✓ Copied';
-      copyBtn.classList.add('done');
-      toast('Group link copied ✅');
+  // ---------- 1) Organizer: create a group ----------
+  function initSetup() {
+    show('setup');
+    startCountdown($('date').value);
+    $('date').oninput = () => startCountdown($('date').value);
+    let size = 4;
+    const upd = () => { $('sizeOut').textContent = size; };
+    $('sizeMinus').onclick = () => { size = Math.max(3, size - 1); upd(); };
+    $('sizePlus').onclick = () => { size = Math.min(20, size + 1); upd(); };
+    const last = store.get('ss-admin');
+    if (last) {
+      const [g, secret] = last.split(':');
+      $('resume').classList.remove('hidden');
+      $('resumeLink').href = `#g=${g}&a=${secret}`;
+    }
+    $('create').onclick = async () => {
+      const btn = $('create');
+      btn.disabled = true;
+      btn.textContent = '✨ Creating…';
+      $('error').textContent = '';
+      const g = randomId(), secret = randomId() + randomId();
+      try {
+        await db(`admins/${g}`, 'PUT', secret);
+        await db(`groups/${g}/meta`, 'PUT', {
+          size, budget: $('budget').value.trim().slice(0, 40), date: $('date').value, t: { '.sv': 'timestamp' },
+        });
+        store.set('ss-admin', `${g}:${secret}`);
+        chime();
+        confetti(40);
+        location.hash = `g=${g}&a=${secret}`;
+      } catch {
+        $('error').textContent = 'Connection problem, please try again 📶';
+      } finally {
+        btn.disabled = false;
+        btn.textContent = '✨ Create group';
+      }
     };
+  }
+
+  // ---------- 2) Organizer panel ----------
+  async function initAdmin(g, secret) {
+    show('share');
+    let meta;
+    try { meta = await db(`groups/${g}/meta`); } catch {}
+    if (!meta) { $('progressText').textContent = 'Could not load this group 😢'; return; }
+    store.set('ss-admin', `${g}:${secret}`);
+    startCountdown(meta.date);
+    const base = location.href.split('#')[0];
+    const groupUrl = `${base}#g=${g}`;
+    const adminUrl = `${base}#g=${g}&a=${secret}`;
+    const copy = async (text, btn, label, msg) => {
+      try { await navigator.clipboard.writeText(text); } catch { prompt('Copy the link:', text); }
+      if (btn && label) { btn.textContent = label; btn.classList.add('done'); }
+      toast(msg);
+    };
+    $('copyGroup').onclick = () => copy(groupUrl, $('copyGroup'), '✓ Copied', 'Group link copied ✅');
+    $('copyAdmin').onclick = () => copy(adminUrl, null, null, 'Organizer link copied, keep it somewhere safe 🛟');
     $('waGroup').onclick = () => {
-      const msg = `🎄 Girls, our Secret Santa is ready! 🎁\nOpen the link, tap YOUR OWN name and find out who you're buying a gift for 🤫\n${url}`;
+      const msg = `🎄 Girls, our Secret Santa is here! 🎁\nOpen the link, type your name and a little wish note. As soon as everyone's in, names are drawn and you'll see who you're gifting 🤫\n${groupUrl}`;
       window.open('https://wa.me/?text=' + encodeURIComponent(msg), '_blank');
     };
+    $('joinSelf').href = `#g=${g}`;
 
-    $('setup').classList.add('hidden');
-    $('share').classList.remove('hidden');
-    watchProgress(id, names);
-    chime();
-    confetti(40);
-  }
-
-  $('restart').onclick = () => {
-    if (!confirm('Are you sure? If the old link was already shared, a new draw will cause confusion 🙃')) return;
-    clearInterval(progressTimer);
-    $('share').classList.add('hidden');
-    $('setup').classList.remove('hidden');
-  };
-
-  // ---------- Reveal ----------
-  function showPick(group, storeKey) {
-    $('setup').classList.add('hidden');
-    $('pick').classList.remove('hidden');
-    const grid = $('pickGrid');
-    let claims = {};
-    const enter = (i) => {
-      clearInterval(pickTimer);
-      try { localStorage.setItem(storeKey, String(i)); } catch {}
-      $('pick').classList.add('hidden');
-      showPerson(group, i, storeKey);
-    };
-    const render = () => {
-      grid.innerHTML = '';
-      group.n.forEach((name, i) => {
-        const taken = !!claims[i];
-        const b = document.createElement('button');
-        b.type = 'button';
-        b.className = 'pick-btn' + (taken ? ' taken' : '');
-        b.innerHTML = `<span class="e">${EMOJIS[i % EMOJIS.length]}</span><span></span>${taken ? '<span class="tag">✓ already opened</span>' : ''}`;
-        b.children[1].textContent = name;
-        b.onclick = () => askPin(i, taken);
-        grid.appendChild(b);
-      });
-    };
-    const askPin = (i, taken) => {
-      const name = group.n[i];
-      if (!group.id) { // old link without online lock: honor system
-        if (confirm(`Are you really ${name}? 🤔\nYou can't change this later on this device.`)) enter(i);
-        return;
+    const letIn = async (k, name, btn) => {
+      btn.disabled = true;
+      try {
+        await db(`proofs/${g}/${k}`, 'PUT', { s: secret, t: { '.sv': 'timestamp' } });
+        await db(`groups/${g}/grants/${k}`, 'PUT', { '.sv': 'timestamp' });
+        btn.textContent = '✓ Unlocked';
+        toast(`${name} can type her name again in the next ${GRANT_MINUTES} minutes 🔓`);
+      } catch {
+        btn.disabled = false;
+        toast('Connection problem, please try again 📶');
       }
-      grid.classList.add('hidden');
-      $('pinPanel').classList.remove('hidden');
-      $('pinError').textContent = '';
-      $('pinInput').value = '';
-      $('pinText').innerHTML = taken
-        ? '<b></b> already opened her gift 🎁<br>If this is you on another phone, enter your PIN:'
-        : 'Hi <b></b>! 👋 Choose a 4-digit PIN. You only need it if you open this link on another phone.';
-      $('pinText').querySelector('b').textContent = name;
-      $('pinGo').textContent = taken ? '🔓 Open' : "🎁 That's me!";
-      $('pinInput').focus();
-      $('pinGo').onclick = async () => {
-        const pin = $('pinInput').value.trim();
-        if (!/^\d{4}$/.test(pin)) { $('pinError').textContent = 'The PIN must be 4 digits 🔢'; return; }
-        $('pinGo').disabled = true;
-        try {
-          const h = await sha256(`${group.id}:${i}:${pin}`);
-          if (taken) {
-            if (claims[i] && claims[i].h === h) enter(i);
-            else $('pinError').textContent = 'Wrong PIN 🙈';
-          } else {
-            try {
-              await db(`${group.id}/claims/${i}`, 'PUT', { h, t: { '.sv': 'timestamp' } });
-              enter(i);
-            } catch (e) {
-              if (e.status === 401 || e.status === 403) { // someone claimed it a moment ago
-                $('pinError').textContent = `${name} was just claimed by someone else 😮`;
-                await refresh();
-              } else throw e;
-            }
-          }
-        } catch (e) {
-          $('pinError').textContent = 'Connection problem, please try again 📶';
-        } finally {
-          $('pinGo').disabled = false;
+    };
+    const update = async () => {
+      let data;
+      try { data = (await db(`groups/${g}`)) || {}; } catch { return; }
+      const members = new Map(entries(data.members));
+      const joined = members.size;
+      $('progressText').textContent = data.result
+        ? `🎉 Everyone joined and names are drawn! (${joined}/${meta.size})`
+        : `${joined} / ${meta.size} joined so far`;
+      $('progressBar').style.width = (joined / meta.size * 100) + '%';
+      const list = $('helperList');
+      list.innerHTML = '';
+      for (let k = 0; k < meta.size; k++) {
+        const m = members.get(k);
+        const row = document.createElement('div');
+        row.className = 'helper-row' + (m ? '' : ' waiting');
+        row.innerHTML = '<span class="n"></span>';
+        row.firstChild.textContent = m ? `${EMOJIS[k % EMOJIS.length]} ${m.name}` : '⏳ waiting for someone…';
+        if (m) {
+          const b = document.createElement('button');
+          b.type = 'button';
+          b.className = 'chip';
+          b.textContent = '🔓 Let in';
+          b.title = 'Let her in on a new phone';
+          b.onclick = () => letIn(k, m.name, b);
+          row.appendChild(b);
         }
-      };
+        list.appendChild(row);
+      }
     };
-    $('pinInput').onkeydown = (e) => { if (e.key === 'Enter') $('pinGo').click(); };
-    $('pinCancel').onclick = () => { $('pinPanel').classList.add('hidden'); grid.classList.remove('hidden'); };
-    const refresh = async () => {
-      if (!group.id) return;
-      try { claims = (await db(`${group.id}/claims`)) || {}; } catch { return; }
-      if ($('pinPanel').classList.contains('hidden')) render();
-    };
-    render();
-    refresh();
-    if (group.id) pickTimer = setInterval(refresh, 6000);
+    update();
+    pollTimer = setInterval(update, 5000);
   }
 
-  function showPerson(group, i, storeKey) {
-    showReveal(personData(group, i), group.n.filter((_, k) => k !== i));
-    showSanta(group, i, storeKey);
-    if (group.id) setupWishes(group, i);
+  // ---------- 3) Join with your name ----------
+  async function initMember(g) {
+    let meta;
+    try { meta = await db(`groups/${g}/meta`); } catch {
+      show('join');
+      $('joinError').textContent = 'Connection problem, please refresh 📶';
+      return;
+    }
+    if (!meta) {
+      show('join');
+      $('joinBtn').disabled = true;
+      $('joinError').textContent = 'This group link looks broken 😢';
+      return;
+    }
+    startCountdown(meta.date);
+    const mine = store.get(`ss-me-${g}`);
+    if (mine !== null) { waitForDraw(g, meta, Number(mine)); return; }
+
+    show('join');
+    const btn = $('joinBtn'), err = $('joinError'), input = $('nameInput');
+    input.focus();
+    input.onkeydown = (e) => { if (e.key === 'Enter') btn.click(); };
+    btn.onclick = async () => {
+      const name = input.value.trim().replace(/\s+/g, ' ');
+      if (!name) { err.textContent = 'Please type your name 🙂'; return; }
+      btn.disabled = true;
+      err.textContent = '';
+      try {
+        const data = (await db(`groups/${g}`)) || {};
+        const members = entries(data.members);
+        const same = members.find(([, m]) => norm(m.name) === norm(name));
+        if (same) {
+          const k = same[0];
+          const grant = data.grants && data.grants[k];
+          if (grant && Date.now() - grant < GRANT_MINUTES * 60 * 1000) {
+            store.set(`ss-me-${g}`, String(k));
+            toast('Welcome back! 👋');
+            waitForDraw(g, meta, k);
+            return;
+          }
+          err.textContent = `${same[1].name} already joined 💫 If that's you on a new phone, ask the organizer to tap "Let in" next to your name, then try again.`;
+          return;
+        }
+        if (members.length >= meta.size) { err.textContent = 'This group is already full 🙈'; return; }
+        const taken = new Set(members.map(([k]) => k));
+        for (let k = 0; k < meta.size; k++) {
+          if (taken.has(k)) continue;
+          try {
+            await db(`groups/${g}/members/${k}`, 'PUT', { name, t: { '.sv': 'timestamp' } });
+          } catch (e) {
+            if (e.status === 401 || e.status === 403) continue; // someone took this spot a second ago
+            throw e;
+          }
+          store.set(`ss-me-${g}`, String(k));
+          wishStep(g, meta, k);
+          return;
+        }
+        err.textContent = 'This group is already full 🙈';
+      } catch {
+        err.textContent = 'Connection problem, please try again 📶';
+      } finally {
+        btn.disabled = false;
+      }
+    };
   }
 
-  // ---------- Wish notes (each person writes her own) ----------
-  async function setupWishes(group, i) {
-    const card = $('wishCard');
-    card.classList.remove('hidden');
-    const text = $('wishText');
+  // ---------- 4) Wish note ----------
+  function wishStep(g, meta, k) {
+    show('wishStep');
+    $('wishStepText').focus();
+    $('wishStepSkip').onclick = () => waitForDraw(g, meta, k);
+    $('wishStepSave').onclick = async () => {
+      const text = $('wishStepText').value.trim().slice(0, 300);
+      if (!text) { waitForDraw(g, meta, k); return; }
+      $('wishStepSave').disabled = true;
+      try {
+        await db(`groups/${g}/members/${k}/wish`, 'PUT', text);
+        toast('Wish note saved 💭');
+        waitForDraw(g, meta, k);
+      } catch {
+        $('wishStepError').textContent = 'Could not save, try again 📶';
+      } finally {
+        $('wishStepSave').disabled = false;
+      }
+    };
+  }
+
+  // ---------- 5) Wait until everyone joined, then draw ----------
+  function waitForDraw(g, meta, k) {
+    clearInterval(pollTimer);
+    let busy = false, shown = false;
+    const tick = async () => {
+      if (busy) return;
+      busy = true;
+      try {
+        let data = (await db(`groups/${g}`)) || {};
+        const members = entries(data.members);
+        if (!data.result && members.length >= meta.size) {
+          // Everyone is in: draw (every phone computes the same result, the first write wins)
+          const names = [...Array(meta.size).keys()].map(i => (data.members[i] || {}).name || '');
+          const perm = await drawFor(g, meta, names);
+          try { await db(`groups/${g}/result`, 'PUT', perm); } catch {}
+          data = (await db(`groups/${g}`)) || {};
+        }
+        if (data.result) {
+          clearInterval(pollTimer);
+          showResult(g, meta, k, data);
+          return;
+        }
+        if (!shown) { show('wait'); shown = true; }
+        const me = (data.members && data.members[k]) || {};
+        $('waitTitle').textContent = `You're in, ${me.name || 'friend'}! 🎉`;
+        const left = meta.size - members.length;
+        $('waitText').textContent = `${members.length} of ${meta.size} have joined. Names will be drawn as soon as ${left === 1 ? 'the last person joins' : `the other ${left} join`}. Keep this page open or come back later 💫`;
+        $('waitBar').style.width = (members.length / meta.size * 100) + '%';
+        const chips = $('waitChips');
+        chips.innerHTML = '';
+        for (let i = 0; i < meta.size; i++) {
+          const m = data.members && data.members[i];
+          const c = document.createElement('span');
+          c.className = m ? 'done' : '';
+          c.textContent = m ? `✓ ${m.name}` : '⏳ …';
+          chips.appendChild(c);
+        }
+      } catch {
+        // offline for a moment: try again on the next tick
+      } finally {
+        busy = false;
+      }
+    };
+    tick();
+    pollTimer = setInterval(tick, 4000);
+  }
+
+  // ---------- 6) Reveal ----------
+  function showResult(g, meta, k, data) {
+    const names = [...Array(meta.size).keys()].map(i => (data.members[i] || {}).name || '?');
+    const perm = data.result;
+    const j = perm[k];
+    const wishOf = (i) => (data.members[i] || {}).wish || '';
+    showReveal({ g: names[k], r: names[j], b: meta.budget, d: meta.date, w: wishOf(j) }, names.filter((_, i) => i !== k));
+    // Edit your own wish note later
+    $('wishCard').classList.remove('hidden');
+    $('wishText').value = wishOf(k);
     $('wishSave').onclick = async () => {
       $('wishSave').disabled = true;
       try {
-        await db(`${group.id}/wishes/${i}`, 'PUT', text.value.trim().slice(0, 300));
+        await db(`groups/${g}/members/${k}/wish`, 'PUT', $('wishText').value.trim().slice(0, 300));
         $('wishSaved').textContent = 'Saved ✅ your Santa will see it';
       } catch {
         $('wishSaved').textContent = 'Could not save, try again 📶';
@@ -1025,13 +1166,9 @@
         $('wishSave').disabled = false;
       }
     };
-    try {
-      const all = (await db(`${group.id}/wishes`)) || {};
-      if (all[i] && !text.value) text.value = all[i];
-      const j = group.p[i];
-      if (all[j]) showWishNote(group.n[j], all[j]);
-    } catch {}
+    showSanta({ n: names, p: perm, d: meta.date }, k, `ss-${g}`);
   }
+
   function showWishNote(name, wish) {
     let note = document.querySelector('#reveal .wish-note');
     if (!note) {
@@ -1042,28 +1179,6 @@
     }
     note.querySelector('b').textContent = `💭 ${name} left a note:`;
     note.querySelector('p').textContent = wish;
-  }
-
-  // ---------- Organizer: who has opened ----------
-  function watchProgress(id, names) {
-    clearInterval(progressTimer);
-    const update = async () => {
-      let claims = {};
-      try { claims = (await db(`${id}/claims`)) || {}; } catch { return; }
-      const done = names.filter((_, i) => claims[i]).length;
-      $('progressText').textContent = done === names.length ? `🎉 Everyone opened their gift! (${done}/${names.length})` : `${done} / ${names.length} opened so far`;
-      $('progressBar').style.width = (done / names.length * 100) + '%';
-      const chips = $('whoChips');
-      chips.innerHTML = '';
-      names.forEach((n, i) => {
-        const c = document.createElement('span');
-        c.className = claims[i] ? 'done' : '';
-        c.textContent = (claims[i] ? '✓ ' : '⏳ ') + n;
-        chips.appendChild(c);
-      });
-    };
-    update();
-    progressTimer = setInterval(update, 5000);
   }
 
   // ---------- Gift day: guess your Secret Santa ----------
@@ -1109,15 +1224,9 @@
     if (celebrate) { chime(); confetti(right ? 90 : 40); }
   }
 
-  function personData(group, i) {
-    const j = group.p[i];
-    return { g: group.n[i], r: group.n[j], b: group.b, d: group.d, w: group.w ? group.w[j] : '' };
-  }
-
   function showReveal(data, pool) {
-    $('setup').classList.add('hidden');
     startCountdown(data.d);
-    $('reveal').classList.remove('hidden');
+    show('reveal');
     $('hello').textContent = `Hi ${data.g}! 👋`;
     $('target').textContent = '';
     const meta = $('meta');
@@ -1158,25 +1267,6 @@
     };
     gift.onclick = open;
     gift.onkeydown = (e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); open(); } };
-  }
-
-  // ---------- Online database (Firebase Realtime Database, REST) ----------
-  const DB_URL = 'https://secret-santa-44ebd-default-rtdb.europe-west1.firebasedatabase.app';
-  async function db(path, method = 'GET', body) {
-    const res = await fetch(`${DB_URL}/draws/${path}.json`, {
-      method,
-      body: body === undefined ? undefined : JSON.stringify(body),
-    });
-    if (!res.ok) throw Object.assign(new Error('db ' + res.status), { status: res.status });
-    return res.json();
-  }
-  async function sha256(text) {
-    const buf = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(text));
-    return [...new Uint8Array(buf)].map(b => b.toString(16).padStart(2, '0')).join('');
-  }
-  function randomId() {
-    const a = crypto.getRandomValues(new Uint8Array(9));
-    return [...a].map(b => 'abcdefghijkmnpqrstuvwxyz23456789'[b % 32]).join('');
   }
 
   // ---------- Countdown ----------
@@ -1290,25 +1380,16 @@
   }
 
   // ---------- Start ----------
-  const hash = location.hash.slice(1);
-  if (hash) {
-    try {
-      const data = decode(hash);
-      if (data && Array.isArray(data.n) && Array.isArray(data.p)) {
-        // Group link: remember who picked on this device
-        const storeKey = 'ss-' + hash;
-        let saved = null;
-        try { saved = localStorage.getItem(storeKey); } catch {}
-        const i = saved === null ? -1 : Number(saved);
-        if (i >= 0 && i < data.n.length) showPerson(data, i, storeKey);
-        else { startCountdown(data.d); showPick(data, storeKey); }
-      } else if (data && data.g && data.r) {
-        showReveal(data); // old personal link
-      }
-    } catch (e) {
-      $('error').textContent = 'This link looks broken 😢';
-    }
+  function route() {
+    clearInterval(pollTimer);
+    const params = new URLSearchParams(location.hash.slice(1));
+    const g = params.get('g'), a = params.get('a');
+    if (g && a) initAdmin(g, a);
+    else if (g) initMember(g);
+    else initSetup();
   }
+  window.addEventListener('hashchange', () => location.reload());
+  route();
 })();
 </script>
 </body>

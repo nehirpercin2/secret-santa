@@ -2,21 +2,44 @@
   "rules": {
     ".read": false,
     ".write": false,
-    "draws": {
-      "$draw": {
-        "claims": {
-          ".read": true,
-          "$i": {
-            ".write": "!data.exists() && newData.exists() && $i.matches(/^[0-9]{1,2}$/)",
-            ".validate": "newData.hasChildren(['h', 't']) && newData.child('h').isString() && newData.child('h').val().length == 64 && newData.child('t').isNumber()"
+    "admins": {
+      "$g": {
+        ".write": "!data.exists() && newData.isString() && newData.val().length >= 16"
+      }
+    },
+    "proofs": {
+      "$g": {
+        "$k": {
+          ".write": "newData.child('s').val() === root.child('admins').child($g).val()",
+          ".validate": "newData.child('t').val() === now"
+        }
+      }
+    },
+    "groups": {
+      "$g": {
+        ".read": true,
+        "meta": {
+          ".write": "!data.exists()",
+          ".validate": "newData.child('size').isNumber() && newData.child('size').val() >= 3 && newData.child('size').val() <= 20"
+        },
+        "members": {
+          "$k": {
+            ".write": "!data.exists() && $k.matches(/^[0-9]{1,2}$/) && root.child('groups').child($g).child('meta').exists()",
+            ".validate": "newData.child('name').isString() && newData.child('name').val().length >= 1 && newData.child('name').val().length <= 30",
+            "wish": {
+              ".write": "data.parent().exists()",
+              ".validate": "newData.isString() && newData.val().length <= 300"
+            }
           }
         },
-        "wishes": {
-          ".read": true,
-          "$i": {
-            ".write": "$i.matches(/^[0-9]{1,2}$/)",
-            ".validate": "newData.isString() && newData.val().length <= 300"
+        "grants": {
+          "$k": {
+            ".write": "root.child('proofs').child($g).child($k).child('t').val() > now - 600000",
+            ".validate": "newData.val() === now"
           }
+        },
+        "result": {
+          ".write": "!data.exists() && root.child('groups').child($g).child('members').exists()"
         }
       }
     }
