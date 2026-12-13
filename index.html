@@ -428,6 +428,35 @@
   @keyframes blink { 0%, 90%, 100% { transform: scaleY(0); } 94%, 96% { transform: scaleY(1); } }
   .btn:disabled { cursor: progress; transform: none; }
 
+  /* Claims, PIN and progress */
+  .pick-btn.taken { background: #f1f4f8; color: var(--muted); border-style: dashed; box-shadow: none; }
+  .pick-btn .tag { display: block; font-size: 12px; font-weight: 500; color: var(--green); margin-top: 2px; }
+  .pin-panel { margin-top: 18px; padding: 18px 16px; border-radius: 18px; background: var(--ice); border: 2px solid var(--ice-line); }
+  .pin-panel p { margin: 0 0 12px; color: var(--ink); }
+  .pin-panel b { color: var(--navy); }
+  .pin-input {
+    width: 170px !important; flex: none !important; text-align: center; letter-spacing: .5em;
+    font-size: 26px !important; font-weight: 600; padding: 10px 0 10px .5em !important;
+  }
+  .pin-actions { display: flex; gap: 10px; justify-content: center; margin-top: 14px; flex-wrap: wrap; }
+  .pin-actions .btn { width: auto; margin-top: 0; padding: 12px 22px; font-size: 17px; }
+  .pin-error { color: var(--red); min-height: 1.2em; margin: 10px 0 0 !important; font-size: 15px; }
+  .progress { margin-top: 18px; }
+  .progress h3 { margin: 0 0 10px; font-size: 16px; font-weight: 600; color: var(--navy); }
+  .progress-bar { height: 10px; border-radius: 999px; background: var(--ice); overflow: hidden; margin-bottom: 12px; }
+  .progress-bar i { display: block; height: 100%; width: 0; background: linear-gradient(90deg, var(--green), #3fb57a); transition: width .5s; }
+  .who-chips { display: flex; flex-wrap: wrap; gap: 8px; }
+  .who-chips span { padding: 6px 12px; border-radius: 999px; font-size: 14px; background: var(--ice); color: var(--muted); border: 1px solid var(--ice-line); }
+  .who-chips span.done { background: var(--green-soft); color: var(--green-dark); border-color: #b5e0c7; }
+  .wish-card textarea {
+    width: 100%; min-height: 84px; resize: vertical; font: inherit; font-size: 16px; color: var(--ink);
+    padding: 12px 14px; border-radius: 14px; border: 2px solid var(--ice-line); outline: none;
+  }
+  .wish-card textarea:focus { border-color: var(--blue); box-shadow: 0 0 0 4px rgba(42, 111, 181, .18); }
+  .wish-card .row { display: flex; align-items: center; gap: 12px; margin-top: 10px; }
+  .wish-card .row .btn { width: auto; margin-top: 0; padding: 11px 22px; font-size: 16px; }
+  .wish-card .saved { color: var(--green); font-size: 15px; }
+
   @media (prefers-reduced-motion: reduce) {
     .flake, .gift, .lights span, .hang-cat, .steam, .balls, .sleigh, .sleigh svg, .xmas-tree .star, .big-tree .star, .card, .gift::before, .music.on, .sleigh .spark, .peek-cat .blink { animation: none; }
     .sleigh { transform: translateX(calc(100vw - 210px)); }
@@ -573,7 +602,7 @@
   <section id="setup">
     <div class="card">
       <h2>🎅 Who's in?</h2>
-      <p class="hint">Write the names (and everyone's wish note if you like), draw, then share one link with the group. Everyone taps her own name, so nobody sees anyone else's match!</p>
+      <p class="hint">Write the names, draw, then share one link with the group. Everyone claims her own name (only once!) and writes her own wish note, so nobody sees anyone else's match.</p>
       <div class="names" id="names"></div>
       <button class="add" id="addName" type="button">+ add one more person</button>
 
@@ -603,7 +632,12 @@
           <button class="chip wa" id="waGroup" type="button">💬 WhatsApp</button>
         </div>
       </div>
-      <div class="note">🤫 Honor system: everyone taps <b>only her own name</b>, otherwise the surprise is ruined! The link disappears when you close this page, so send it to the group first.</div>
+      <div class="progress" id="progress">
+        <h3 id="progressText">0 opened so far</h3>
+        <div class="progress-bar"><i id="progressBar"></i></div>
+        <div class="who-chips" id="whoChips"></div>
+      </div>
+      <div class="note">🔒 Each name can be claimed only once, with a 4-digit PIN. The link disappears when you close this page, so send it to the group first.</div>
       <button class="btn ghost" id="restart" type="button">↺ Start over</button>
     </div>
   </section>
@@ -614,6 +648,15 @@
       <p class="hello">Who are you? 👀</p>
       <p class="tap">Tap your own name, no peeking at the others! 🤭</p>
       <div class="pick-grid" id="pickGrid"></div>
+      <div class="pin-panel hidden" id="pinPanel">
+        <p id="pinText"></p>
+        <input type="text" class="pin-input" id="pinInput" inputmode="numeric" autocomplete="off" maxlength="4" placeholder="••••" aria-label="4-digit PIN">
+        <p class="pin-error" id="pinError"></p>
+        <div class="pin-actions">
+          <button class="btn ghost" id="pinCancel" type="button">Back</button>
+          <button class="btn" id="pinGo" type="button">🎁 That's me!</button>
+        </div>
+      </div>
     </div>
   </section>
 
@@ -633,6 +676,15 @@
         <p class="target" id="target"></p>
         <div class="meta" id="meta"></div>
         <p class="secret">Don't tell anyone! 🤐</p>
+      </div>
+    </div>
+    <div class="card wish-card hidden" id="wishCard">
+      <h2>💭 Your wish note</h2>
+      <p class="hint">Give your Secret Santa a hint! Things you like, colors, sizes… (keep it a little mysterious 😉)</p>
+      <textarea id="wishText" maxlength="300" placeholder="e.g. cozy socks, a nice candle, anything with cats…"></textarea>
+      <div class="row">
+        <button class="btn" id="wishSave" type="button">Save note</button>
+        <span class="saved" id="wishSaved"></span>
       </div>
     </div>
     <div class="card santa-card hidden" id="santaCard">
@@ -732,7 +784,7 @@
   const $ = (id) => document.getElementById(id);
   const EMOJIS = ['⛄', '🎄', '🦌', '⭐', '🔔', '🧦', '🍪', '🎅', '🕯️', '❄️'];
   const KEY = 'kar-tanesi-2027';
-  let cdTimer, audio, musicGain, musicTimer;
+  let cdTimer, audio, musicGain, musicTimer, pickTimer, progressTimer;
 
   // ---------- Snow ----------
   const snow = $('snow');
@@ -784,8 +836,7 @@
     row.className = 'name-row';
     row.innerHTML = `<span class="emoji">${EMOJIS[i % EMOJIS.length]}</span>
       <input type="text" placeholder="Girl #${i + 1}'s name" maxlength="30">
-      <button class="remove" type="button" aria-label="Remove">✕</button>
-      <input type="text" class="wish" placeholder="💭 wish note (optional): you could get me..." maxlength="200">`;
+      <button class="remove" type="button" aria-label="Remove">✕</button>`;
     row.querySelector('input').value = value;
     row.querySelector('.remove').onclick = () => {
       if (namesEl.children.length <= 2) return;
@@ -810,7 +861,7 @@
 
   $('draw').onclick = () => {
     const people = [...namesEl.children]
-      .map(r => ({ name: r.querySelector('input').value.trim(), wish: r.querySelector('.wish').value.trim() }))
+      .map(r => ({ name: r.querySelector('input').value.trim() }))
       .filter(p => p.name);
     const names = people.map(p => p.name);
     const err = $('error');
@@ -839,8 +890,8 @@
     const perm = derangement(names.length);
     const budget = $('budget').value.trim();
     const date = $('date').value;
-    const payload = { n: names, p: perm, b: budget, d: date };
-    if (people.some(p => p.wish)) payload.w = people.map(p => p.wish);
+    const id = randomId();
+    const payload = { id, n: names, p: perm, b: budget, d: date };
     const url = `${location.href.split('#')[0]}#${encode(payload)}`;
 
     const copyBtn = $('copyGroup');
@@ -860,12 +911,14 @@
 
     $('setup').classList.add('hidden');
     $('share').classList.remove('hidden');
+    watchProgress(id, names);
     chime();
     confetti(40);
   }
 
   $('restart').onclick = () => {
     if (!confirm('Are you sure? If the old link was already shared, a new draw will cause confusion 🙃')) return;
+    clearInterval(progressTimer);
     $('share').classList.add('hidden');
     $('setup').classList.remove('hidden');
   };
@@ -875,25 +928,142 @@
     $('setup').classList.add('hidden');
     $('pick').classList.remove('hidden');
     const grid = $('pickGrid');
-    group.n.forEach((name, i) => {
-      const b = document.createElement('button');
-      b.type = 'button';
-      b.className = 'pick-btn';
-      b.innerHTML = `<span class="e">${EMOJIS[i % EMOJIS.length]}</span><span></span>`;
-      b.lastChild.textContent = name;
-      b.onclick = () => {
-        if (!confirm(`Are you really ${name}? 🤔\nYou can't change this later on this device.`)) return;
-        try { localStorage.setItem(storeKey, String(i)); } catch {}
-        $('pick').classList.add('hidden');
-        showPerson(group, i, storeKey);
+    let claims = {};
+    const enter = (i) => {
+      clearInterval(pickTimer);
+      try { localStorage.setItem(storeKey, String(i)); } catch {}
+      $('pick').classList.add('hidden');
+      showPerson(group, i, storeKey);
+    };
+    const render = () => {
+      grid.innerHTML = '';
+      group.n.forEach((name, i) => {
+        const taken = !!claims[i];
+        const b = document.createElement('button');
+        b.type = 'button';
+        b.className = 'pick-btn' + (taken ? ' taken' : '');
+        b.innerHTML = `<span class="e">${EMOJIS[i % EMOJIS.length]}</span><span></span>${taken ? '<span class="tag">✓ already opened</span>' : ''}`;
+        b.children[1].textContent = name;
+        b.onclick = () => askPin(i, taken);
+        grid.appendChild(b);
+      });
+    };
+    const askPin = (i, taken) => {
+      const name = group.n[i];
+      if (!group.id) { // old link without online lock: honor system
+        if (confirm(`Are you really ${name}? 🤔\nYou can't change this later on this device.`)) enter(i);
+        return;
+      }
+      grid.classList.add('hidden');
+      $('pinPanel').classList.remove('hidden');
+      $('pinError').textContent = '';
+      $('pinInput').value = '';
+      $('pinText').innerHTML = taken
+        ? '<b></b> already opened her gift 🎁<br>If this is you on another phone, enter your PIN:'
+        : 'Hi <b></b>! 👋 Choose a 4-digit PIN. You only need it if you open this link on another phone.';
+      $('pinText').querySelector('b').textContent = name;
+      $('pinGo').textContent = taken ? '🔓 Open' : "🎁 That's me!";
+      $('pinInput').focus();
+      $('pinGo').onclick = async () => {
+        const pin = $('pinInput').value.trim();
+        if (!/^\d{4}$/.test(pin)) { $('pinError').textContent = 'The PIN must be 4 digits 🔢'; return; }
+        $('pinGo').disabled = true;
+        try {
+          const h = await sha256(`${group.id}:${i}:${pin}`);
+          if (taken) {
+            if (claims[i] && claims[i].h === h) enter(i);
+            else $('pinError').textContent = 'Wrong PIN 🙈';
+          } else {
+            try {
+              await db(`${group.id}/claims/${i}`, 'PUT', { h, t: { '.sv': 'timestamp' } });
+              enter(i);
+            } catch (e) {
+              if (e.status === 401 || e.status === 403) { // someone claimed it a moment ago
+                $('pinError').textContent = `${name} was just claimed by someone else 😮`;
+                await refresh();
+              } else throw e;
+            }
+          }
+        } catch (e) {
+          $('pinError').textContent = 'Connection problem, please try again 📶';
+        } finally {
+          $('pinGo').disabled = false;
+        }
       };
-      grid.appendChild(b);
-    });
+    };
+    $('pinInput').onkeydown = (e) => { if (e.key === 'Enter') $('pinGo').click(); };
+    $('pinCancel').onclick = () => { $('pinPanel').classList.add('hidden'); grid.classList.remove('hidden'); };
+    const refresh = async () => {
+      if (!group.id) return;
+      try { claims = (await db(`${group.id}/claims`)) || {}; } catch { return; }
+      if ($('pinPanel').classList.contains('hidden')) render();
+    };
+    render();
+    refresh();
+    if (group.id) pickTimer = setInterval(refresh, 6000);
   }
 
   function showPerson(group, i, storeKey) {
     showReveal(personData(group, i), group.n.filter((_, k) => k !== i));
     showSanta(group, i, storeKey);
+    if (group.id) setupWishes(group, i);
+  }
+
+  // ---------- Wish notes (each person writes her own) ----------
+  async function setupWishes(group, i) {
+    const card = $('wishCard');
+    card.classList.remove('hidden');
+    const text = $('wishText');
+    $('wishSave').onclick = async () => {
+      $('wishSave').disabled = true;
+      try {
+        await db(`${group.id}/wishes/${i}`, 'PUT', text.value.trim().slice(0, 300));
+        $('wishSaved').textContent = 'Saved ✅ your Santa will see it';
+      } catch {
+        $('wishSaved').textContent = 'Could not save, try again 📶';
+      } finally {
+        $('wishSave').disabled = false;
+      }
+    };
+    try {
+      const all = (await db(`${group.id}/wishes`)) || {};
+      if (all[i] && !text.value) text.value = all[i];
+      const j = group.p[i];
+      if (all[j]) showWishNote(group.n[j], all[j]);
+    } catch {}
+  }
+  function showWishNote(name, wish) {
+    let note = document.querySelector('#reveal .wish-note');
+    if (!note) {
+      note = document.createElement('div');
+      note.className = 'wish-note';
+      note.innerHTML = '<b></b><p></p>';
+      $('meta').after(note);
+    }
+    note.querySelector('b').textContent = `💭 ${name} left a note:`;
+    note.querySelector('p').textContent = wish;
+  }
+
+  // ---------- Organizer: who has opened ----------
+  function watchProgress(id, names) {
+    clearInterval(progressTimer);
+    const update = async () => {
+      let claims = {};
+      try { claims = (await db(`${id}/claims`)) || {}; } catch { return; }
+      const done = names.filter((_, i) => claims[i]).length;
+      $('progressText').textContent = done === names.length ? `🎉 Everyone opened their gift! (${done}/${names.length})` : `${done} / ${names.length} opened so far`;
+      $('progressBar').style.width = (done / names.length * 100) + '%';
+      const chips = $('whoChips');
+      chips.innerHTML = '';
+      names.forEach((n, i) => {
+        const c = document.createElement('span');
+        c.className = claims[i] ? 'done' : '';
+        c.textContent = (claims[i] ? '✓ ' : '⏳ ') + n;
+        chips.appendChild(c);
+      });
+    };
+    update();
+    progressTimer = setInterval(update, 5000);
   }
 
   // ---------- Gift day: guess your Secret Santa ----------
@@ -953,14 +1123,7 @@
     const meta = $('meta');
     if (data.b) { const s = document.createElement('span'); s.textContent = `💸 Budget: ${data.b}`; meta.appendChild(s); }
     if (data.d) { const s = document.createElement('span'); s.textContent = `📅 ${formatDate(data.d)}`; meta.appendChild(s); }
-    if (data.w) {
-      const note = document.createElement('div');
-      note.className = 'wish-note';
-      note.innerHTML = '<b></b><p></p>';
-      note.querySelector('b').textContent = `💭 ${data.r} left a note:`;
-      note.querySelector('p').textContent = data.w;
-      meta.after(note);
-    }
+    if (data.w) showWishNote(data.r, data.w);
 
     const gift = $('gift');
     const open = () => {
@@ -995,6 +1158,25 @@
     };
     gift.onclick = open;
     gift.onkeydown = (e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); open(); } };
+  }
+
+  // ---------- Online database (Firebase Realtime Database, REST) ----------
+  const DB_URL = 'https://secret-santa-44ebd-default-rtdb.europe-west1.firebasedatabase.app';
+  async function db(path, method = 'GET', body) {
+    const res = await fetch(`${DB_URL}/draws/${path}.json`, {
+      method,
+      body: body === undefined ? undefined : JSON.stringify(body),
+    });
+    if (!res.ok) throw Object.assign(new Error('db ' + res.status), { status: res.status });
+    return res.json();
+  }
+  async function sha256(text) {
+    const buf = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(text));
+    return [...new Uint8Array(buf)].map(b => b.toString(16).padStart(2, '0')).join('');
+  }
+  function randomId() {
+    const a = crypto.getRandomValues(new Uint8Array(9));
+    return [...a].map(b => 'abcdefghijkmnpqrstuvwxyz23456789'[b % 32]).join('');
   }
 
   // ---------- Countdown ----------

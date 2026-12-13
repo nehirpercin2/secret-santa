@@ -1,0 +1,24 @@
+{
+  "rules": {
+    ".read": false,
+    ".write": false,
+    "draws": {
+      "$draw": {
+        "claims": {
+          ".read": true,
+          "$i": {
+            ".write": "!data.exists() && newData.exists() && $i.matches(/^[0-9]{1,2}$/)",
+            ".validate": "newData.hasChildren(['h', 't']) && newData.child('h').isString() && newData.child('h').val().length == 64 && newData.child('t').isNumber()"
+          }
+        },
+        "wishes": {
+          ".read": true,
+          "$i": {
+            ".write": "$i.matches(/^[0-9]{1,2}$/)",
+            ".validate": "newData.isString() && newData.val().length <= 300"
+          }
+        }
+      }
+    }
+  }
+}
