@@ -6,6 +6,16 @@
 <meta name="color-scheme" content="light">
 <meta name="darkreader-lock">
 <title>Secret Santa 🎄</title>
+<meta name="description" content="Tap your name and find out who you're buying a gift for 🎁">
+<meta name="theme-color" content="#0d2340">
+<meta property="og:type" content="website">
+<meta property="og:title" content="🎄 Secret Santa">
+<meta property="og:description" content="Tap your name and find out who you're buying a gift for 🎁🤫">
+<meta property="og:image" content="https://nehirpercin2.github.io/secret-santa/og.png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:url" content="https://nehirpercin2.github.io/secret-santa/">
+<meta name="twitter:card" content="summary_large_image">
 <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>🎁</text></svg>">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -354,8 +364,72 @@
   .xmas-tree { width: 92px; }
   .xmas-tree .star { transform-origin: 50px 14px; animation: twinkle 1.8s ease-in-out infinite; }
 
+  /* Countdown */
+  .countdown { margin-top: 16px; }
+  .cd-tiles { display: inline-flex; gap: 8px; }
+  .cd-tiles div {
+    width: 64px; padding: 8px 0 6px; border-radius: 14px;
+    background: rgba(255,255,255,.1); border: 1px solid rgba(255,255,255,.22);
+    backdrop-filter: blur(6px);
+  }
+  .cd-tiles b { display: block; font-size: 24px; font-weight: 600; line-height: 1.1; font-variant-numeric: tabular-nums; }
+  .cd-tiles span { font-size: 11px; letter-spacing: .08em; text-transform: uppercase; color: var(--ice-line); }
+  .cd-label { margin: 8px 0 0; font-size: 14px; color: var(--ice-line); }
+  .countdown.today .cd-tiles { display: none; }
+  .countdown.today .cd-label {
+    display: inline-block; margin: 0; padding: 8px 18px; border-radius: 999px;
+    background: var(--red); color: #fff; font-size: 16px; font-weight: 600;
+  }
+
+  /* Card entrance */
+  .card { animation: rise .55s cubic-bezier(.2, .9, .3, 1.15) both; }
+  @keyframes rise { from { opacity: 0; transform: translateY(18px) scale(.98); } }
+
+  /* Gift glow */
+  .gift::before {
+    content: ""; position: absolute; left: 50%; top: 58%; width: 250px; height: 250px; z-index: -1;
+    transform: translate(-50%, -50%); border-radius: 50%;
+    background: radial-gradient(circle, rgba(242, 193, 78, .45), rgba(242, 193, 78, 0) 65%);
+    animation: glow 2.2s ease-in-out infinite;
+  }
+  .gift.open::before { display: none; }
+  @keyframes glow { 50% { opacity: .45; transform: translate(-50%, -50%) scale(.85); } }
+  .result .target.rolling { color: var(--muted); }
+  .result .target.landed { animation: pop .5s cubic-bezier(.3, 1.8, .5, 1); }
+  @keyframes pop { 0% { transform: scale(.6); } 100% { transform: scale(1); } }
+
+  /* Secret Santa guess card */
+  .santa-card { text-align: center; }
+  .santa-card.locked { background: #f4f8fc; }
+  .santa-card.locked h2 { color: var(--muted); }
+  .santa-result .label { color: var(--muted); margin: 8px 0 0; }
+  .santa-result .target {
+    font-family: 'Mountains of Christmas', 'Fredoka', serif; font-weight: 700;
+    font-size: clamp(42px, 12vw, 60px); line-height: 1.1; color: var(--green); margin: 4px 0;
+  }
+  .santa-result .verdict { margin: 4px 0 0; font-size: 17px; }
+
+  /* Music toggle */
+  .music {
+    position: fixed; top: 14px; right: 14px; z-index: 20;
+    width: 46px; height: 46px; border-radius: 50%; cursor: pointer;
+    font-size: 20px; line-height: 1; color: #fff;
+    background: rgba(255,255,255,.12); border: 1px solid rgba(255,255,255,.3);
+    backdrop-filter: blur(6px); transition: transform .15s, background .2s;
+  }
+  .music:hover { transform: scale(1.08); background: rgba(255,255,255,.2); }
+  .music.on { background: var(--green); border-color: var(--green); animation: pulse 1.2s ease-in-out infinite; }
+  @keyframes pulse { 50% { box-shadow: 0 0 0 8px rgba(30, 122, 76, .25); } }
+
+  /* Sleigh sparkle trail + cat blink */
+  .sleigh .spark { animation: sparkle 1.1s ease-in-out infinite; }
+  @keyframes sparkle { 50% { opacity: .15; } }
+  .peek-cat .blink { transform-box: fill-box; transform-origin: 50% 0; transform: scaleY(0); animation: blink 5s infinite; }
+  @keyframes blink { 0%, 90%, 100% { transform: scaleY(0); } 94%, 96% { transform: scaleY(1); } }
+  .btn:disabled { cursor: progress; transform: none; }
+
   @media (prefers-reduced-motion: reduce) {
-    .flake, .gift, .lights span, .hang-cat, .steam, .balls, .sleigh, .sleigh svg, .xmas-tree .star, .big-tree .star { animation: none; }
+    .flake, .gift, .lights span, .hang-cat, .steam, .balls, .sleigh, .sleigh svg, .xmas-tree .star, .big-tree .star, .card, .gift::before, .music.on, .sleigh .spark, .peek-cat .blink { animation: none; }
     .sleigh { transform: translateX(calc(100vw - 210px)); }
   }
 </style>
@@ -391,6 +465,15 @@
 
 <div class="sleigh" aria-hidden="true">
   <svg viewBox="0 0 220 90">
+    <g class="trail">
+      <path class="spark" style="animation-delay:0.00s" opacity="1" d="M4 59 L5.4 62.6 L9 64 L5.4 65.4 L4 69 L2.6 65.4 L-1 64 L2.6 62.6 Z" fill="#fff6c8"/>
+      <path class="spark" style="animation-delay:0.15s" opacity="0.9" d="M-12 47.5 L-10.7 50.7 L-7.5 52 L-10.7 53.3 L-12 56.5 L-13.3 53.3 L-16.5 52 L-13.3 50.7 Z" fill="#fff6c8"/>
+      <path class="spark" style="animation-delay:0.30s" opacity="0.8" d="M-26 64 L-24.9 66.9 L-22 68 L-24.9 69.1 L-26 72 L-27.1 69.1 L-30 68 L-27.1 66.9 Z" fill="#fff6c8"/>
+      <path class="spark" style="animation-delay:0.45s" opacity="0.7" d="M-42 52.4 L-41.0 55.0 L-38.4 56 L-41.0 57.0 L-42 59.6 L-43.0 57.0 L-45.6 56 L-43.0 55.0 Z" fill="#fff6c8"/>
+      <path class="spark" style="animation-delay:0.60s" opacity="0.55" d="M-58 66.8 L-57.1 69.1 L-54.8 70 L-57.1 70.9 L-58 73.2 L-58.9 70.9 L-61.2 70 L-58.9 69.1 Z" fill="#fff6c8"/>
+      <path class="spark" style="animation-delay:0.75s" opacity="0.45" d="M-76 55.2 L-75.2 57.2 L-73.2 58 L-75.2 58.8 L-76 60.8 L-76.8 58.8 L-78.8 58 L-76.8 57.2 Z" fill="#fff6c8"/>
+      <path class="spark" style="animation-delay:0.90s" opacity="0.3" d="M-94 65.6 L-93.3 67.3 L-91.6 68 L-93.3 68.7 L-94 70.4 L-94.7 68.7 L-96.4 68 L-94.7 67.3 Z" fill="#fff6c8"/>
+    </g>
     <g class="bob">
       <path d="M22 44 C12 30 24 14 40 16 C54 14 62 28 56 44 Z" fill="#8a6a3f" stroke="#222" stroke-width="2" stroke-linejoin="round"/>
       <rect x="28" y="10" width="12" height="11" fill="#1e7a4c" stroke="#222" stroke-width="1.5"/>
@@ -456,6 +539,15 @@
     <div class="lights" aria-hidden="true"><span>🔴</span><span>🟢</span><span>🔵</span><span>⚪</span><span>🔴</span><span>🟢</span><span>🔵</span></div>
     <h1>Secret Santa</h1>
     <p class="subtitle">a secret gift exchange for the girls 🎄</p>
+    <div class="countdown hidden" id="countdown">
+      <div class="cd-tiles">
+        <div><b id="cdD">0</b><span>days</span></div>
+        <div><b id="cdH">00</b><span>hours</span></div>
+        <div><b id="cdM">00</b><span>min</span></div>
+        <div><b id="cdS">00</b><span>sec</span></div>
+      </div>
+      <p class="cd-label" id="cdLabel">until gift day 🎁</p>
+    </div>
     <svg class="peek-cat" viewBox="0 0 120 72" aria-hidden="true">
       <path d="M34 30 L36 4 L56 18 Z M86 30 L84 4 L64 18 Z" fill="#e8935a" stroke="#222" stroke-width="2.5" stroke-linejoin="round"/>
       <path d="M38 24 L39 11 L49 18 Z M82 24 L81 11 L71 18 Z" fill="#f2b8bd"/>
@@ -467,6 +559,7 @@
       <ellipse cx="48" cy="39" rx="1.8" ry="3.6" fill="#222"/><ellipse cx="72" cy="39" rx="1.8" ry="3.6" fill="#222"/>
       <path d="M41.5 32 H54.5 V36 H41.5 Z M65.5 32 H78.5 V36 H65.5 Z" fill="#e8935a"/>
       <path d="M42 36 H54 M66 36 H78" stroke="#222" stroke-width="2.2" stroke-linecap="round"/>
+      <path class="blink" d="M42 33 H54.5 V44 H42 Z M65.5 33 H78 V44 H65.5 Z" fill="#e8935a"/>
       <path d="M57 46 L63 46 L60 49.5 Z" fill="#e8828d" stroke="#222" stroke-width="1"/>
       <path d="M55 52 Q57.5 55 60 52 Q62.5 55 65 52" fill="none" stroke="#222" stroke-width="1.6" stroke-linecap="round"/>
       <path d="M44 50 L22 47 M44 53 L22 56 M76 50 L98 47 M76 53 L98 56" stroke="#222" stroke-width="1" opacity=".55"/>
@@ -540,6 +633,16 @@
         <p class="target" id="target"></p>
         <div class="meta" id="meta"></div>
         <p class="secret">Don't tell anyone! 🤐</p>
+      </div>
+    </div>
+    <div class="card santa-card hidden" id="santaCard">
+      <h2>🎅 Who was your Secret Santa?</h2>
+      <p class="hint" id="santaHint"></p>
+      <div class="pick-grid" id="guessGrid"></div>
+      <div class="santa-result hidden" id="santaResult">
+        <p class="label">Your Secret Santa was…</p>
+        <p class="target" id="santaName"></p>
+        <p class="verdict" id="santaVerdict"></p>
       </div>
     </div>
   </section>
@@ -622,12 +725,14 @@
 </main>
 
 <div class="toast" id="toast"></div>
+<button class="music" id="music" type="button" aria-label="Play music" title="Play music">🎵</button>
 
 <script>
 (() => {
   const $ = (id) => document.getElementById(id);
   const EMOJIS = ['⛄', '🎄', '🦌', '⭐', '🔔', '🧦', '🍪', '🎅', '🕯️', '❄️'];
   const KEY = 'kar-tanesi-2027';
+  let cdTimer, audio, musicGain, musicTimer;
 
   // ---------- Snow ----------
   const snow = $('snow');
@@ -693,6 +798,8 @@
     namesEl.appendChild(row);
   }
   for (let i = 0; i < 4; i++) addRow();
+  startCountdown($('date').value);
+  $('date').oninput = () => startCountdown($('date').value);
   $('addName').onclick = () => { addRow(); namesEl.lastChild.querySelector('input').focus(); };
 
   function formatDate(iso) {
@@ -712,6 +819,23 @@
     if (new Set(lower).size !== names.length) { err.textContent = 'The same name is written twice 🙈'; return; }
     err.textContent = '';
 
+    // Little shuffle show before the result
+    const drawBtn = $('draw');
+    drawBtn.disabled = true;
+    let spins = 0;
+    const spin = setInterval(() => {
+      drawBtn.textContent = `🎲 ${names[spins++ % names.length]}…`;
+      bell(520 + (spins % 5) * 90, 0, 0.25, 0.05);
+    }, 110);
+    setTimeout(() => {
+      clearInterval(spin);
+      drawBtn.disabled = false;
+      drawBtn.textContent = '🎲 Draw Names!';
+      finishDraw(people, names);
+    }, 1400);
+  };
+
+  function finishDraw(people, names) {
     const perm = derangement(names.length);
     const budget = $('budget').value.trim();
     const date = $('date').value;
@@ -736,8 +860,9 @@
 
     $('setup').classList.add('hidden');
     $('share').classList.remove('hidden');
+    chime();
     confetti(40);
-  };
+  }
 
   $('restart').onclick = () => {
     if (!confirm('Are you sure? If the old link was already shared, a new draw will cause confusion 🙃')) return;
@@ -760,10 +885,58 @@
         if (!confirm(`Are you really ${name}? 🤔\nYou can't change this later on this device.`)) return;
         try { localStorage.setItem(storeKey, String(i)); } catch {}
         $('pick').classList.add('hidden');
-        showReveal(personData(group, i));
+        showPerson(group, i, storeKey);
       };
       grid.appendChild(b);
     });
+  }
+
+  function showPerson(group, i, storeKey) {
+    showReveal(personData(group, i), group.n.filter((_, k) => k !== i));
+    showSanta(group, i, storeKey);
+  }
+
+  // ---------- Gift day: guess your Secret Santa ----------
+  function showSanta(group, i, storeKey) {
+    if (!group.d) return;
+    const card = $('santaCard');
+    card.classList.remove('hidden');
+    if (!isGiftDay(group.d)) {
+      card.classList.add('locked');
+      $('santaHint').textContent = `🔒 Unlocks on ${formatDate(group.d)}. Come back on gift day, make a guess, and find out who got you a present!`;
+      return;
+    }
+    card.classList.remove('locked');
+    const santa = group.p.indexOf(i);
+    let saved = null;
+    try { saved = localStorage.getItem(storeKey + '-guess'); } catch {}
+    if (saved !== null) { santaResult(group, santa, Number(saved), false); return; }
+    $('santaHint').textContent = "It's gift day! 🎉 Who do you think got you a present? Make your guess:";
+    const grid = $('guessGrid');
+    grid.innerHTML = '';
+    group.n.forEach((name, k) => {
+      if (k === i) return;
+      const b = document.createElement('button');
+      b.type = 'button';
+      b.className = 'pick-btn';
+      b.innerHTML = `<span class="e">${EMOJIS[k % EMOJIS.length]}</span><span></span>`;
+      b.lastChild.textContent = name;
+      b.onclick = () => {
+        try { localStorage.setItem(storeKey + '-guess', String(k)); } catch {}
+        santaResult(group, santa, k, true);
+      };
+      grid.appendChild(b);
+    });
+  }
+
+  function santaResult(group, santa, guess, celebrate) {
+    $('guessGrid').innerHTML = '';
+    $('santaHint').textContent = '';
+    $('santaResult').classList.remove('hidden');
+    $('santaName').textContent = group.n[santa];
+    const right = guess === santa;
+    $('santaVerdict').textContent = right ? 'You guessed right! 🎯' : `You guessed ${group.n[guess]} 😄 so close!`;
+    if (celebrate) { chime(); confetti(right ? 90 : 40); }
   }
 
   function personData(group, i) {
@@ -771,11 +944,12 @@
     return { g: group.n[i], r: group.n[j], b: group.b, d: group.d, w: group.w ? group.w[j] : '' };
   }
 
-  function showReveal(data) {
+  function showReveal(data, pool) {
     $('setup').classList.add('hidden');
+    startCountdown(data.d);
     $('reveal').classList.remove('hidden');
     $('hello').textContent = `Hi ${data.g}! 👋`;
-    $('target').textContent = data.r;
+    $('target').textContent = '';
     const meta = $('meta');
     if (data.b) { const s = document.createElement('span'); s.textContent = `💸 Budget: ${data.b}`; meta.appendChild(s); }
     if (data.d) { const s = document.createElement('span'); s.textContent = `📅 ${formatDate(data.d)}`; meta.appendChild(s); }
@@ -794,11 +968,120 @@
       gift.classList.add('open');
       $('tapText').classList.add('hidden');
       $('result').classList.add('show');
-      setTimeout(() => confetti(80), 300);
+      const target = $('target');
+      const land = () => {
+        target.classList.remove('rolling');
+        target.textContent = data.r;
+        target.classList.add('landed');
+        chime();
+        confetti(80);
+      };
+      // Slot-machine roll through the other names before landing on the real one
+      const others = (pool || []).filter(n => n !== data.r);
+      if (!others.length || matchMedia('(prefers-reduced-motion: reduce)').matches) { setTimeout(land, 300); return; }
+      target.classList.add('rolling');
+      let step = 0, delay = 60, last = '';
+      const roll = () => {
+        if (step++ >= 16) { land(); return; }
+        let n;
+        do { n = others[Math.floor(Math.random() * others.length)]; } while (others.length > 1 && n === last);
+        last = n;
+        target.textContent = n;
+        bell(700 + Math.random() * 300, 0, 0.12, 0.03);
+        delay *= 1.14;
+        setTimeout(roll, delay);
+      };
+      setTimeout(roll, 350);
     };
     gift.onclick = open;
     gift.onkeydown = (e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); open(); } };
   }
+
+  // ---------- Countdown ----------
+  function parseDay(iso) { const [y, m, d] = iso.split('-').map(Number); return new Date(y, m - 1, d); }
+  function isGiftDay(iso) { return !!iso && Date.now() >= parseDay(iso).getTime(); }
+  function startCountdown(iso) {
+    clearInterval(cdTimer);
+    const el = $('countdown');
+    if (!iso) { el.classList.add('hidden'); return; }
+    el.classList.remove('hidden');
+    const target = parseDay(iso).getTime();
+    const pad = (n) => String(n).padStart(2, '0');
+    const tick = () => {
+      const ms = target - Date.now();
+      if (ms <= 0) {
+        el.classList.add('today');
+        $('cdLabel').textContent = "🎉 It's gift day!";
+        clearInterval(cdTimer);
+        return;
+      }
+      el.classList.remove('today');
+      $('cdLabel').textContent = 'until gift day 🎁';
+      const sec = Math.floor(ms / 1000);
+      $('cdD').textContent = Math.floor(sec / 86400);
+      $('cdH').textContent = pad(Math.floor(sec % 86400 / 3600));
+      $('cdM').textContent = pad(Math.floor(sec % 3600 / 60));
+      $('cdS').textContent = pad(sec % 60);
+    };
+    tick();
+    cdTimer = setInterval(tick, 1000);
+  }
+
+  // ---------- Sound (synthesized bells, no files) ----------
+  function ctx() {
+    if (!audio) { try { audio = new (window.AudioContext || window.webkitAudioContext)(); } catch { return null; } }
+    if (audio.state === 'suspended') audio.resume();
+    return audio;
+  }
+  function bell(freq, when, dur, vol, dest) {
+    const a = ctx(); if (!a) return;
+    const t = a.currentTime + when;
+    [[1, 1], [2.76, 0.35], [5.4, 0.12]].forEach(([mult, level]) => {
+      const o = a.createOscillator(), g = a.createGain();
+      o.type = 'sine';
+      o.frequency.value = freq * mult;
+      g.gain.setValueAtTime(0.0001, t);
+      g.gain.exponentialRampToValueAtTime(vol * level, t + 0.01);
+      g.gain.exponentialRampToValueAtTime(0.0001, t + dur * (mult === 1 ? 1 : 0.5));
+      o.connect(g).connect(dest || a.destination);
+      o.start(t);
+      o.stop(t + dur + 0.05);
+    });
+  }
+  function chime() { [784, 988, 1175, 1568].forEach((f, i) => bell(f, i * 0.09, 0.9, 0.07)); }
+
+  // Jingle Bells (public domain) chorus
+  const N = { C: 523.25, D: 587.33, E: 659.25, F: 698.46, G: 783.99 };
+  const SONG = 'E1 E1 E2 E1 E1 E2 E1 G1 C1.5 D.5 E4 F1 F1 F1.5 F.5 F1 E1 E1 E.5 E.5 E1 D1 D1 E1 D2 G2 ' +
+               'E1 E1 E2 E1 E1 E2 E1 G1 C1.5 D.5 E4 F1 F1 F1 F1 F1 E1 E1 E.5 E.5 G1 G1 F1 D1 C4';
+  const BEAT = 0.27;
+  function playSong() {
+    const a = ctx(); if (!a) return;
+    musicGain = a.createGain();
+    musicGain.gain.value = 1;
+    musicGain.connect(a.destination);
+    let t = 0.05;
+    SONG.split(' ').forEach(tok => {
+      const beats = parseFloat(tok.slice(1));
+      bell(N[tok[0]], t, Math.max(0.35, beats * BEAT * 1.2), 0.05, musicGain);
+      if (tok === 'C4' || tok === 'E4') bell(N[tok[0]] / 2, t, 1.2, 0.03, musicGain);
+      t += beats * BEAT;
+    });
+    musicTimer = setTimeout(playSong, (t + 0.8) * 1000);
+  }
+  $('music').onclick = () => {
+    const btn = $('music');
+    if (btn.classList.toggle('on')) {
+      btn.textContent = '🔔';
+      btn.setAttribute('aria-label', 'Stop music');
+      playSong();
+    } else {
+      btn.textContent = '🎵';
+      btn.setAttribute('aria-label', 'Play music');
+      clearTimeout(musicTimer);
+      if (musicGain) { musicGain.disconnect(); musicGain = null; }
+    }
+  };
 
   // ---------- Helpers ----------
   function confetti(n) {
@@ -835,8 +1118,8 @@
         let saved = null;
         try { saved = localStorage.getItem(storeKey); } catch {}
         const i = saved === null ? -1 : Number(saved);
-        if (i >= 0 && i < data.n.length) showReveal(personData(data, i));
-        else showPick(data, storeKey);
+        if (i >= 0 && i < data.n.length) showPerson(data, i, storeKey);
+        else { startCountdown(data.d); showPick(data, storeKey); }
       } else if (data && data.g && data.r) {
         showReveal(data); // old personal link
       }
