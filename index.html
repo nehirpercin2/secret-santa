@@ -313,16 +313,31 @@
   /* Background scene */
   .scene { position: fixed; left: 0; bottom: 0; width: 100%; height: max(140px, 11.67vw); z-index: 0; pointer-events: none; }
   .sleigh {
+    --amp: 8px; --tilt: 6deg;
     position: absolute; top: 12px; left: 0; width: 160px; z-index: 0; pointer-events: none;
     animation: fly 26s linear 1.5s infinite backwards;
   }
-  .sleigh svg { display: block; width: 100%; overflow: visible; }
-  .sleigh .bob { animation: bob 1.2s ease-in-out infinite; }
+  .sleigh svg { display: block; width: 100%; overflow: visible; animation: wave 3.6s infinite; }
   @keyframes fly {
-    0% { transform: translateX(-220px) translateY(20px); }
-    30% { transform: translateX(calc(50vw - 95px)) translateY(-10px); }
-    60% { transform: translateX(calc(100vw + 40px)) translateY(10px); }
-    100% { transform: translateX(calc(100vw + 40px)) translateY(10px); }
+    0% { transform: translateX(calc(-100% - 20px)); }
+    60%, 100% { transform: translateX(calc(100vw + 20px)); }
+  }
+  /* Swoop up and down; the sleigh tilts nose-up when climbing, nose-down when diving */
+  @keyframes wave {
+    0% { transform: translateY(0) rotate(calc(var(--tilt) * -1)); animation-timing-function: ease-out; }
+    25% { transform: translateY(calc(var(--amp) * -1)) rotate(0deg); animation-timing-function: ease-in; }
+    50% { transform: translateY(0) rotate(var(--tilt)); animation-timing-function: ease-out; }
+    75% { transform: translateY(var(--amp)) rotate(0deg); animation-timing-function: ease-in; }
+    100% { transform: translateY(0) rotate(calc(var(--tilt) * -1)); }
+  }
+  @media (min-width: 700px) {
+    main { padding-top: 40px; }
+    .sleigh {
+      --amp: min(17vh, 150px); --tilt: 18deg;
+      position: fixed; top: 50%;
+      width: clamp(240px, 24vw, 360px);
+      margin-top: calc(clamp(240px, 24vw, 360px) * -0.205);
+    }
   }
   .big-tree { display: none; }
   @media (min-width: 1100px) {
@@ -340,7 +355,7 @@
   .xmas-tree .star { transform-origin: 50px 14px; animation: twinkle 1.8s ease-in-out infinite; }
 
   @media (prefers-reduced-motion: reduce) {
-    .flake, .gift, .lights span, .hang-cat, .steam, .balls, .sleigh, .sleigh .bob, .xmas-tree .star, .big-tree .star { animation: none; }
+    .flake, .gift, .lights span, .hang-cat, .steam, .balls, .sleigh, .sleigh svg, .xmas-tree .star, .big-tree .star { animation: none; }
     .sleigh { transform: translateX(calc(100vw - 210px)); }
   }
 </style>
